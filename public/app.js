@@ -84,6 +84,7 @@ async function initializeBookings(){
  loadingConfig=true;config=null;closed('Consultando la disponibilidad de la clínica…');
  try{
   config=await api({action:'config'});
+  if(config.profile)window.carmoApplyPublicProfile?.(config.profile);
   if(!config.enabled){render();return}
   bookingServices=Array.isArray(config.services)?[...new Set(config.services.filter(s=>typeof s==='string'&&s.length))]:[];
   if(!bookingServices.length)throw Error('No hay servicios de reserva disponibles. Intenta más tarde.');

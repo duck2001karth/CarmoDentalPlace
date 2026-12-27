@@ -1,5 +1,5 @@
 const {randomBytes}=require('node:crypto')
-const {site,siteBookingReady}=require('../lib/site-booking')
+const {fetchProfile,profileReady}=require('../lib/public-profile')
 module.exports=async function(req,res){
  const reference=randomBytes(16).toString('hex')
  const fail=(diagnostic,status=503,error='No pudimos consultar la agenda. Intenta de nuevo o contacta a recepción.')=>{console.warn('[Reservas web]',JSON.stringify({reference,diagnostic,status}));return res.status(status).json({error,diagnostic,reference})}
@@ -23,12 +23,13 @@ module.exports=async function(req,res){
    if(!upstream.ok)return fail(upstreamCode(upstream.status,d))
    if(!d||typeof d.enabled!=='boolean')return fail('WB_RESPONSE')
    if(!d.enabled)return res.json({enabled:false,reason:'paused',reference,minDate:d.minDate,maxDate:d.maxDate,zone:d.zone})
-   if(!siteBookingReady())return res.json({enabled:false,reason:'site',reference,minDate:d.minDate,maxDate:d.maxDate,zone:d.zone})
+   const info=await fetchProfile(forward);if(info.error)return fail(info.error)
+   if(!profileReady(info.profile))return res.json({enabled:false,reason:'site',reference,minDate:d.minDate,maxDate:d.maxDate,zone:d.zone})
    if(!Array.isArray(d.services)||!d.services.length)return fail('WB_RESPONSE')
    if(!process.env.TURNSTILE_SECRET||!process.env.TURNSTILE_SITE_KEY)return fail('WB_CAPTCHA')
-   return res.json({enabled:true,reference,minDate:d.minDate,maxDate:d.maxDate,zone:d.zone,services:d.services.filter(s=>typeof s==='string'&&s.length>0&&s.length<=100),privacy:site.privacy,siteKey:process.env.TURNSTILE_SITE_KEY})
+   return res.json({enabled:true,reference,minDate:d.minDate,maxDate:d.maxDate,zone:d.zone,services:d.services.filter(s=>typeof s==='string'&&s.length>0&&s.length<=100),privacy:info.profile.privacy,profile:info.profile,siteKey:process.env.TURNSTILE_SITE_KEY})
   }
-  if((action==='request'||action==='availability')&&!siteBookingReady())return fail('WB_PRIVACY')
+  if(action==='request'){const info=await fetchProfile(forward);if(info.error)return fail(info.error);if(!profileReady(info.profile))return fail('WB_PRIVACY',409,'Las solicitudes todavía no están disponibles. Contacta con recepción.')}
   if(action==='request'){
    if(!process.env.TURNSTILE_SECRET||!process.env.TURNSTILE_SITE_KEY)return fail('WB_CAPTCHA')
    if(typeof body.captcha!=='string'||!body.captcha||body.captcha.length>2048)return res.status(422).json({error:'Completa la verificación de seguridad.'})

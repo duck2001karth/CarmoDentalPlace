@@ -11,10 +11,12 @@ test('public content is local, whitelisted, does not contact the admin',async()=
   assert(res.body.content.services.some(s=>s.name==='Cirugía oral'))
   assert.equal(res.body.content.slots,undefined)
   assert.equal(res.body.content.draft,undefined)
+  assert.equal(res.body.content.contact,undefined)
+  assert.equal(res.body.content.privacy,undefined)
   await handler({method:'POST'},res);assert.equal(res.statusCode,405)
  }finally{global.fetch=original}
 })
-test('local privacy gate only accepts reviewed notice and public contact',()=>{
+test('profile readiness requires reviewed notice and public contact',()=>{
  assert.equal(siteBookingReady({...site,privacyReviewed:false}),false)
  assert.equal(siteBookingReady({...site,privacyReviewed:true,contact:{phone:'000000000'},privacy:'La clínica debe completar su aviso oficial'}),false)
  assert.equal(siteBookingReady({...site,privacyReviewed:true,contact:{phone:'000000000'},privacy:'Aviso de prueba'}),true)
