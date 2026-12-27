@@ -7,6 +7,7 @@
  function apply(c){
   put('cms-eyebrow',c.hero.eyebrow);by('cms-title').replaceChildren(document.createTextNode(c.hero.title+' '),el('em',c.hero.accent));put('cms-description',c.hero.description);
   put('cms-about-title',c.about.title);by('cms-about').replaceChildren(el('p',c.about.description));by('cms-services-note').hidden=true;
+  const heroImage=c.gallery?.find(g=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(g.image));if(heroImage){by('hero-photo-img').src=heroImage.image;by('hero-photo-img').alt=heroImage.title||'Instalaciones de Carmo Dental';by('hero-photo').hidden=false;by('hero-photo').parentElement.classList.add('has-photo')}
   const team=by('cms-team');team.replaceChildren();
   for(const p of c.professionals){const card=el('article');const img=photo(p.photo,p.name);if(img)card.append(img);card.append(el('h3',p.name),el('p',p.specialty));if(p.bio)card.append(el('p',p.bio));team.append(card)}
   for(const g of c.gallery){const card=el('article');const img=photo(g.image,g.title);if(img)card.append(img);card.append(el('h3',g.title));team.append(card)}
