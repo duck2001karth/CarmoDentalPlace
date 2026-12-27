@@ -12,6 +12,24 @@ function clearWidget(){if(widget!==null&&window.turnstile){try{window.turnstile.
 function capture(){if(state.step===2&&$('name'))state.details={name:$('name').value,phone:$('phone').value,email:$('email').value,consent:$('consent').checked}}
 function field(label,id,type,value=''){const l=element('label',label);l.htmlFor=id;const e=element('input');e.id=id;e.type=type;e.value=value;e.required=true;$('stage').append(l,e);return e}
 function select(label,id,options,value){const l=element('label',label);l.htmlFor=id;const e=element('select');e.id=id;for(const [v,t] of options){const o=element('option',t);o.value=v;e.append(o)}e.value=value;$('stage').append(l,e);return e}
+function formatDay(day){const d=new Date(day+'T12:00:00Z');return Number.isNaN(d.valueOf())?day:new Intl.DateTimeFormat('es-EC',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d)}
+function resultField(label,value){const box=element('div');box.append(element('dt',label),element('dd',value));return box}
+function showReceipt(token){
+ const r=$('result');r.hidden=false;r.replaceChildren();r.className='booking-receipt';
+ const heading=element('div');heading.className='receipt-heading';const mark=element('span','✓');mark.className='receipt-icon';mark.setAttribute('aria-hidden','true');
+ const header=element('div');const h=element('h3','¡Solicitud recibida!');h.tabIndex=-1;header.append(h,element('span','Pendiente de confirmación'));header.lastChild.className='receipt-status';heading.append(mark,header);
+ r.append(heading,element('p','Recepción revisará tu solicitud y confirmará el horario. Todavía no tienes una cita confirmada.'));
+ const summary=element('dl');summary.className='receipt-summary';summary.append(resultField('Servicio',state.service),resultField('Fecha solicitada',formatDay(state.date)),resultField('Horario',slot.startTime+'–'+slot.endTime),resultField('Profesional',slot.doctorName||'Odontólogo'));r.append(summary);
+ const panel=element('div');panel.className='receipt-code';const label=element('label','Código privado de seguimiento');label.htmlFor='receipt-token';const value=element('textarea');value.id='receipt-token';value.value=token;value.readOnly=true;value.rows=2;value.spellcheck=false;value.autocomplete='off';
+ const info=element('p','Guárdalo para consultar tu solicitud más tarde. No lo compartas.');info.className='receipt-note';
+ const copy=element('button','Copiar código');copy.type='button';copy.className='outline';const feedback=element('span');feedback.className='receipt-feedback';feedback.setAttribute('role','status');
+ copy.onclick=async()=>{try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(token);feedback.textContent='Código copiado.'}catch{value.focus();value.select();feedback.textContent='Código seleccionado. Cópialo manualmente.'}};
+ panel.append(label,value,copy,feedback,info);r.append(panel);
+ const actions=element('div');actions.className='receipt-actions';const track=element('button','Consultar mi solicitud');track.type='button';track.className='btn';track.onclick=()=>{$('tracking').value=token;$('tracking-details').open=true;$('track').focus();$('track').click()};
+ const fresh=element('button','Nueva solicitud');fresh.type='button';fresh.className='outline';fresh.onclick=()=>{if(!window.confirm('¿Iniciar otra solicitud? Guarda primero el código de seguimiento.'))return;completed=false;code='';slot=null;slots=[];state.step=0;state.date=config.minDate;state.details={name:'',phone:'',email:'',consent:false};$('track-result').textContent='';render()};
+ actions.append(track,fresh);r.append(actions);
+ $('tracking').value=token;h.focus({preventScroll:true});
+}
 function closed(message){clearWidget();$('booking').hidden=true;$('progress').hidden=true;$('booking-closed').hidden=false;$('booking-closed').textContent=message}
 function render(){
  if(completed)return;
@@ -42,17 +60,18 @@ function render(){
 async function loadSlots(){if(busy||!config)return;const selectedDate=state.date;busy=true;slots=[];slot=null;error.textContent='';render();try{if(selectedDate<config.minDate||selectedDate>config.maxDate)throw Error('Selecciona una fecha dentro del periodo disponible.');const d=await api({action:'availability',day:selectedDate,service:state.service});slots=Array.isArray(d.slots)?d.slots:[];}catch(e){error.textContent=e.message}finally{busy=false;render()}}
 $('back').onclick=()=>{if(busy||submitting)return;capture();state.step--;error.textContent='';render()};
 $('booking').onsubmit=async e=>{
- e.preventDefault();if(busy||submitting||!config?.enabled)return;error.textContent='';
+ e.preventDefault();if(busy||submitting||completed||!config?.enabled)return;error.textContent='';
  if(state.step===0){state.step=1;await loadSlots();return}
  if(state.step===1){if(!slot){error.textContent='Selecciona un horario.';return}state.step=2;code='';render();return}
  capture();if(!captcha){error.textContent='Completa la verificación de seguridad.';return}
- submitting=true;$('next').disabled=true;$('back').disabled=true;
+ submitting=true;$('next').disabled=true;$('back').disabled=true;$('next').textContent='Enviando solicitud…';
  try{if(!code)code=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
  const d=await api({action:'request',day:state.date,doctorId:slot.doctorId,box:slot.box,startTime:slot.startTime,endTime:slot.endTime,service:state.service,name:state.details.name.trim(),phone:state.details.phone.trim(),email:state.details.email.trim()||undefined,consent:state.details.consent,captcha,code});
- completed=true;clearWidget();$('booking').hidden=true;$('progress').hidden=true;const r=$('result');r.hidden=false;r.replaceChildren(element('h3','Solicitud recibida'),element('p','Recepción confirmará la cita. Guarda este código privado:'),element('p',d.code));$('tracking').value=d.code;state.details={name:'',phone:'',email:'',consent:false}
- }catch(e){error.textContent=e.message;captcha='';if(widget!==null&&window.turnstile)window.turnstile.reset(widget)}finally{submitting=false;$('next').disabled=false;$('back').disabled=false}
+ if(!/^[a-f0-9]{48}$/.test(d.code))throw Error('No pudimos obtener el código. Intenta nuevamente para recuperar la solicitud.');
+ completed=true;clearWidget();$('booking').hidden=true;$('progress').hidden=true;$('stage').replaceChildren();showReceipt(d.code);state.details={name:'',phone:'',email:'',consent:false}
+ }catch(e){error.textContent=e.message;captcha='';if(widget!==null&&window.turnstile)window.turnstile.reset(widget)}finally{submitting=false;$('next').disabled=false;$('back').disabled=false;$('next').textContent='Enviar solicitud'}
 };
-$('track').onclick=async()=>{const button=$('track');if(button.disabled)return;const key=$('tracking').value.trim();if(!/^[a-f0-9]{48}$/.test(key)){$('track-result').textContent='Introduce el código de 48 caracteres que recibiste.';return}button.disabled=true;$('track-result').textContent='Consultando…';try{const d=await api({action:'track',code:key});$('track-result').textContent=({PENDING:'Pendiente de confirmación',CONFIRMED:'Confirmada',REJECTED:'Rechazada',EXPIRED:'Vencida'})[d.status]+' · '+d.day+' · '+d.startTime}catch(e){$('track-result').textContent=e.message}finally{button.disabled=false}};
+$('track').onclick=async()=>{const button=$('track');if(button.disabled)return;const key=$('tracking').value.trim();if(!/^[a-f0-9]{48}$/.test(key)){$('track-result').textContent='Introduce el código de 48 caracteres que recibiste.';return}button.disabled=true;$('track-result').textContent='Consultando…';try{const d=await api({action:'track',code:key});$('track-result').textContent=({PENDING:'Pendiente de confirmación',CONFIRMED:'Confirmada',REJECTED:'Rechazada',EXPIRED:'Vencida'})[d.status]||'Estado no disponible';$('track-result').textContent+=' · '+formatDay(d.day)+' · '+d.startTime}catch(e){$('track-result').textContent=e.message}finally{button.disabled=false}};
 drawServices();closed('Consultando la disponibilidad de la clínica…');
 window.carmoContentReady.then(async c=>{
  if(c?.services?.length){services=c.services.map(s=>[s.name,s.description]);state.service=services[0][0];drawServices()}
