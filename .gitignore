@@ -1,6 +1,22 @@
-.DS_Store
+# Variables privadas (en cualquier carpeta)
 .env*
+!.env.example
+# Credenciales y claves locales
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+credentials.json
+service-account*.json
+secrets/
+# Herramientas y archivos locales
 .vercel/
 node_modules/
-
-!.env.example
+.DS_Store
+Thumbs.db
+*.log
+*.local
+.vscode/
+.idea/
+coverage/
