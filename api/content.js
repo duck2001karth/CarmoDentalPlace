@@ -9,7 +9,7 @@ module.exports=async function(req,res){
   const d=await r.json()
   // Whitelist again at the public edge: never forward draft, author, slots or versions.
   if(!d.content)return res.json({content:null})
-  const {hero,about,services,professionals,gallery,articles,faq,contact,seo,privacy,bookingEnabled}=d.content
-  return res.json({content:{hero,about,services,professionals,gallery,articles,faq,contact,seo,privacy,bookingEnabled}})
+  const {hero,about,services,professionals,gallery,articles,faq,contact,socials,seo,privacy,bookingEnabled}=d.content
+  return res.json({content:{hero,about,services,professionals,gallery,articles,faq,contact,socials:socials?{instagram:socials.instagram,facebook:socials.facebook,tiktok:socials.tiktok,youtube:socials.youtube}:undefined,seo,privacy,bookingEnabled}})
  }catch{return res.status(503).json({error:'No pudimos actualizar el contenido.'})}
 }

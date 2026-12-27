@@ -4,6 +4,18 @@
  const el=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node};
  const put=(id,text)=>{by(id).textContent=text};
  const photo=(src,alt)=>{if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src))return null;const img=el('img');img.src=src;img.alt=alt;img.loading='lazy';img.decoding='async';img.className='cms-photo';return img};
+ const networks=[
+  ['instagram','Instagram',['instagram.com','www.instagram.com']],
+  ['facebook','Facebook',['facebook.com','www.facebook.com','m.facebook.com']],
+  ['tiktok','TikTok',['tiktok.com','www.tiktok.com']],
+  ['youtube','YouTube',['youtube.com','www.youtube.com','youtu.be']]
+ ];
+ function safeProfile(value,hosts){
+  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&hosts.includes(u.hostname)&&u.pathname!=='/'?u.href:null}catch{return null}
+ }
+ function external(label,url,cls){
+  const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className=cls;return a
+ }
  function apply(c){
   put('cms-eyebrow',c.hero.eyebrow);by('cms-title').replaceChildren(document.createTextNode(c.hero.title+' '),el('em',c.hero.accent));put('cms-description',c.hero.description);
   put('cms-about-title',c.about.title);by('cms-about').replaceChildren(el('p',c.about.description));by('cms-services-note').hidden=true;
@@ -16,6 +28,15 @@
   const faq=by('cms-faq');faq.replaceChildren();for(const f of c.faq){const d=el('details');d.append(el('summary',f.question),el('p',f.answer));faq.append(d)}by('preguntas').hidden=!faq.children.length;document.querySelector('nav a[href="#preguntas"]').hidden=by('preguntas').hidden;
   const contact=by('cms-contact');contact.replaceChildren();for(const [label,value] of [['Dirección',c.contact.address],['Teléfono',c.contact.phone],['Correo',c.contact.email],['Horarios',c.contact.hours]])if(value){const p=el('p');p.append(el('strong',label+': '),document.createTextNode(value));contact.append(p)}
   if(c.contact.whatsapp&&/^\+?[0-9]{7,15}$/.test(c.contact.whatsapp)){const a=el('a','Contactar por WhatsApp ↗');a.href='https://wa.me/'+c.contact.whatsapp.replace(/^\+/,'');a.className='outline cms-wa';a.target='_blank';a.rel='noopener noreferrer';contact.append(a)}
+  const social=by('cms-socials'),footer=by('footer-socials'),floating=by('floating-wa');
+  if(social&&footer){
+   social.replaceChildren();footer.replaceChildren();
+   for(const [key,name,hosts] of networks){const url=safeProfile(c.socials?.[key],hosts);if(!url)continue;
+    social.append(external(name+' ↗',url,'social-link'));footer.append(external(name,url,'footer-social-link'))
+   }
+   social.hidden=!social.children.length;footer.hidden=!footer.children.length
+  }
+  if(floating){const phone=c.contact.whatsapp||'';if(/^\+?[0-9]{7,15}$/.test(phone)){floating.href='https://wa.me/'+phone.replace(/^\+/,'');floating.hidden=false}else floating.hidden=true}
   put('cms-privacy',c.privacy);document.title=c.seo.title;document.querySelector('meta[name="description"]').content=c.seo.description;
  }
  window.carmoContentReady=fetch('/api/content',{cache:'no-store',signal:AbortSignal.timeout(12000)}).then(async r=>{if(!r.ok)throw Error();const d=await r.json();if(d.content){apply(d.content);window.carmoContent=d.content}return d.content}).catch(()=>{window.carmoContentFailed=true;return null});
