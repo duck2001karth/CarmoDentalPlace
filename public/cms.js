@@ -1,0 +1,21 @@
+'use strict';
+(() => {
+ const by=id=>document.getElementById(id);
+ const el=(tag,text)=>{const node=document.createElement(tag);if(text)node.textContent=text;return node};
+ const put=(id,text)=>{by(id).textContent=text};
+ const photo=(src,alt)=>{if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src))return null;const img=el('img');img.src=src;img.alt=alt;img.loading='lazy';img.decoding='async';img.className='cms-photo';return img};
+ function apply(c){
+  put('cms-eyebrow',c.hero.eyebrow);by('cms-title').replaceChildren(document.createTextNode(c.hero.title+' '),el('em',c.hero.accent));put('cms-description',c.hero.description);
+  put('cms-about-title',c.about.title);by('cms-about').replaceChildren(el('p',c.about.description));by('cms-services-note').hidden=true;
+  const team=by('cms-team');team.replaceChildren();
+  for(const p of c.professionals){const card=el('article');const img=photo(p.photo,p.name);if(img)card.append(img);card.append(el('h3',p.name),el('p',p.specialty));if(p.bio)card.append(el('p',p.bio));team.append(card)}
+  for(const g of c.gallery){const card=el('article');const img=photo(g.image,g.title);if(img)card.append(img);card.append(el('h3',g.title));team.append(card)}
+  by('equipo').hidden=team.children.length===0;document.querySelector('nav a[href="#equipo"]').hidden=by('equipo').hidden;
+  const articles=by('cms-articles');articles.replaceChildren();for(const a of c.articles){const card=el('article');card.append(el('h3',a.title),el('p',a.body));articles.append(card)}by('blog').hidden=!articles.children.length;document.querySelector('nav a[href="#blog"]').hidden=by('blog').hidden;
+  const faq=by('cms-faq');faq.replaceChildren();for(const f of c.faq){const d=el('details');d.append(el('summary',f.question),el('p',f.answer));faq.append(d)}by('preguntas').hidden=!faq.children.length;document.querySelector('nav a[href="#preguntas"]').hidden=by('preguntas').hidden;
+  const contact=by('cms-contact');contact.replaceChildren();for(const [label,value] of [['Dirección',c.contact.address],['Teléfono',c.contact.phone],['Correo',c.contact.email],['Horarios',c.contact.hours]])if(value){const p=el('p');p.append(el('strong',label+': '),document.createTextNode(value));contact.append(p)}
+  if(c.contact.whatsapp&&/^\+?[0-9]{7,15}$/.test(c.contact.whatsapp)){const a=el('a','Contactar por WhatsApp ↗');a.href='https://wa.me/'+c.contact.whatsapp.replace(/^\+/,'');a.className='outline cms-wa';a.target='_blank';a.rel='noopener noreferrer';contact.append(a)}
+  put('cms-privacy',c.privacy);document.title=c.seo.title;document.querySelector('meta[name="description"]').content=c.seo.description;
+ }
+ window.carmoContentReady=fetch('/api/content',{cache:'no-store',signal:AbortSignal.timeout(12000)}).then(async r=>{if(!r.ok)throw Error();const d=await r.json();if(d.content){apply(d.content);window.carmoContent=d.content}return d.content}).catch(()=>{window.carmoContentFailed=true;return null});
+})();
