@@ -1,0 +1,79 @@
+{
+  "hero": {
+    "eyebrow": "ODONTOLOGÍA · BIENESTAR · CONFIANZA",
+    "title": "Tu sonrisa merece",
+    "accent": "un cuidado especial.",
+    "description": "Un espacio para conocer Carmo Dental, explorar opciones de atención y preparar tu próxima consulta."
+  },
+  "about": {
+    "title": "La salud oral, parte de tu bienestar.",
+    "description": "Queremos que encontrar información sobre tu atención dental sea sencillo. Este espacio reúne información orientativa y un proceso de solicitud de cita pensado para ti."
+  },
+  "services": [
+    {
+      "name": "Consulta general",
+      "description": "Evaluación inicial y orientación sobre tu salud oral."
+    },
+    {
+      "name": "Prevención y limpieza",
+      "description": "Información sobre cuidados preventivos y mantenimiento."
+    },
+    {
+      "name": "Ortodoncia",
+      "description": "Opciones de evaluación de la alineación dental."
+    },
+    {
+      "name": "Endodoncia",
+      "description": "Orientación sobre el tratamiento del interior del diente."
+    },
+    {
+      "name": "Estética dental",
+      "description": "Consulta sobre alternativas estéticas según evaluación."
+    },
+    {
+      "name": "Rehabilitación oral",
+      "description": "Evaluación de opciones para recuperar función dental."
+    },
+    {
+      "name": "Cirugía oral",
+      "description": "Consulta y valoración de las necesidades de cirugía oral por el profesional."
+    }
+  ],
+  "professionals": [],
+  "gallery": [],
+  "articles": [
+    {
+      "title": "Prepara tu consulta",
+      "body": "Anota tus preguntas para conversar con el profesional."
+    }
+  ],
+  "faq": [
+    {
+      "question": "¿Necesito una cuenta para solicitar una cita?",
+      "answer": "Puedes solicitar una cita sin crear una cuenta."
+    },
+    {
+      "question": "¿Cómo consulto mi solicitud?",
+      "answer": "Utiliza tu código de seguimiento. Para cancelar o reprogramar, contacta con recepción."
+    }
+  ],
+  "contact": {
+    "address": "",
+    "phone": "",
+    "whatsapp": "",
+    "email": "",
+    "hours": ""
+  },
+  "socials": {
+    "instagram": "https://www.instagram.com/carmo_dental/",
+    "facebook": "",
+    "tiktok": "",
+    "youtube": ""
+  },
+  "seo": {
+    "title": "Carmo Dental | Tu sonrisa, nuestro compromiso",
+    "description": "Conoce Carmo Dental y prepara tu próxima consulta odontológica."
+  },
+  "privacy": "El formulario transmite tu nombre, teléfono, correo opcional, servicio y horario a recepción para gestionar tu solicitud. Si facilitas un correo, se utilizará para avisos de estado y recordatorios. No incluyas información clínica. La clínica debe completar su aviso oficial antes de habilitar reservas.",
+  "privacyReviewed": false
+}

@@ -1,3 +1,4 @@
+const {site,siteBookingReady}=require('../lib/site-booking')
 module.exports=async function(req,res){
  res.setHeader('Cache-Control','no-store')
  if(req.method!=='POST')return res.status(405).json({error:'Método no permitido.'})
@@ -16,10 +17,13 @@ module.exports=async function(req,res){
    const upstream=await forward({action:'booking-meta'})
    if(!upstream.ok)return res.status(503).json({error:'No pudimos conectar con la agenda de la clínica.'})
    const d=await upstream.json()
-   if(!d.enabled)return res.json({enabled:false,minDate:d.minDate,maxDate:d.maxDate,zone:d.zone})
+   if(!d.enabled)return res.json({enabled:false,reason:'paused',minDate:d.minDate,maxDate:d.maxDate,zone:d.zone})
+   if(!siteBookingReady())return res.json({enabled:false,reason:'site',minDate:d.minDate,maxDate:d.maxDate,zone:d.zone})
+   if(!Array.isArray(d.services)||!d.services.length)return res.status(503).json({error:'Estamos actualizando los servicios de reserva. Intenta más tarde.'})
    if(!process.env.TURNSTILE_SECRET||!process.env.TURNSTILE_SITE_KEY)return res.status(503).json({error:'Las reservas están temporalmente deshabilitadas. Contacta con recepción.'})
-   return res.json({enabled:true,minDate:d.minDate,maxDate:d.maxDate,zone:d.zone,siteKey:process.env.TURNSTILE_SITE_KEY})
+   return res.json({enabled:true,minDate:d.minDate,maxDate:d.maxDate,zone:d.zone,services:d.services.filter(s=>typeof s==='string'&&s.length>0&&s.length<=100),privacy:site.privacy,siteKey:process.env.TURNSTILE_SITE_KEY})
   }
+  if((action==='request'||action==='availability')&&!siteBookingReady())return res.status(503).json({error:'Las solicitudes en línea aún no están disponibles. Contacta con recepción.'})
   if(action==='request'){
    if(!process.env.TURNSTILE_SECRET||!process.env.TURNSTILE_SITE_KEY)return res.status(503).json({error:'La verificación de seguridad aún no está disponible.'})
    if(typeof body.captcha!=='string'||!body.captcha||body.captcha.length>2048)return res.status(422).json({error:'Completa la verificación de seguridad.'})

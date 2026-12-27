@@ -1,11 +1,12 @@
 'use strict';
 let services=[['Consulta general','Evaluación inicial y orientación sobre tu salud oral.'],['Prevención y limpieza','Información sobre cuidados preventivos y mantenimiento.'],['Ortodoncia','Opciones de evaluación de la alineación dental.'],['Endodoncia','Orientación sobre el tratamiento del interior del diente.'],['Estética dental','Consulta sobre alternativas estéticas según evaluación.'],['Rehabilitación oral','Evaluación de opciones para recuperar función dental.'],['Cirugía oral','Consulta y valoración de las necesidades de cirugía oral por el profesional.']];
 const $=id=>document.getElementById(id),element=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
-const state={step:0,service:services[0][0],date:'',details:{name:'',phone:'',email:'',consent:false}};
+let bookingServices=[];
+const state={step:0,service:'',date:'',details:{name:'',phone:'',email:'',consent:false}};
 let config=null,slots=[],slot=null,captcha='',widget=null,code='',busy=false,submitting=false,completed=false;
 const error=$('booking-error');
-const api=async body=>{const r=await fetch('/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let d;try{d=await r.json()}catch{throw Error('El servicio no está disponible. Intenta más tarde.')}if(!r.ok)throw Error(d.error||'No pudimos completar la solicitud.');return d};
-function drawServices(){$('services').replaceChildren();for(const [name,description] of services){const a=element('article'),h=element('h3',name),p=element('p',description),link=element('a','Consultar disponibilidad ↗');link.href='#agendar';link.addEventListener('click',()=>{if(busy||submitting)return;capture();completed=false;state.service=name;state.step=0;slots=[];slot=null;code='';render()});a.append(h,p,link);$('services').append(a)}}
+const api=async body=>{const r=await fetch('/api/booking',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});let d;try{d=await r.json()}catch{throw Error('El servicio no está disponible. Intenta más tarde.')}if(!r.ok)throw Error(d.error||'No pudimos completar la solicitud.');return d};
+function drawServices(){$('services').replaceChildren();for(const [name,description] of services){const a=element('article'),h=element('h3',name),p=element('p',description),link=element('a','Consultar disponibilidad ↗');link.href='#agendar';link.addEventListener('click',()=>{if(busy||submitting)return;capture();completed=false;state.service=bookingServices.includes(name)?name:bookingServices[0]||'';state.step=0;slots=[];slot=null;code='';render()});a.append(h,p,link);$('services').append(a)}}
 $('menu').addEventListener('click',()=>{const open=$('links').classList.toggle('open');$('menu').setAttribute('aria-expanded',String(open))});
 $('links').addEventListener('click',()=>{$('links').classList.remove('open');$('menu').setAttribute('aria-expanded','false')});
 function clearWidget(){if(widget!==null&&window.turnstile){try{window.turnstile.remove(widget)}catch{}}widget=null;captcha=''}
@@ -30,15 +31,15 @@ function showReceipt(token){
  actions.append(track,fresh);r.append(actions);
  $('tracking').value=token;h.focus({preventScroll:true});
 }
-function closed(message){clearWidget();$('booking').hidden=true;$('progress').hidden=true;$('booking-closed').hidden=false;$('booking-closed').textContent=message}
+function closed(message,retry=false){clearWidget();$('booking').hidden=true;$('progress').hidden=true;$('booking-closed').hidden=false;$('booking-closed').textContent=message;$('booking-retry').hidden=!retry}
 function render(){
  if(completed)return;
- if(!config?.enabled){closed(config?'Las reservas en línea están pausadas. Puedes consultar una solicitud previa.':'Consultando la disponibilidad de la clínica…');return}
- clearWidget();const stage=$('stage');stage.replaceChildren();$('booking').hidden=false;$('booking-closed').hidden=true;$('result').hidden=true;$('progress').hidden=false;$('progress').replaceChildren();
+ if(!config?.enabled){closed(config?.reason==='site'?'Las solicitudes en línea estarán disponibles cuando la clínica termine de actualizar su información. Puedes consultar una solicitud previa.':config?'Las reservas en línea están pausadas. Puedes consultar una solicitud previa.':'Consultando la disponibilidad de la clínica…',!!config);return}
+ clearWidget();const stage=$('stage');stage.replaceChildren();$('booking').hidden=false;$('booking-closed').hidden=true;$('booking-retry').hidden=true;$('result').hidden=true;$('progress').hidden=false;$('progress').replaceChildren();
  ['Servicio','Horario','Datos'].forEach((name,i)=>{const step=element('span',String(i+1)+' · '+name);if(i<=state.step)step.className='active';if(i===state.step)step.setAttribute('aria-current','step');$('progress').append(step)});
  stage.append(element('h3',['¿Qué servicio necesitas?','Elige una fecha y horario','Completa tus datos'][state.step]));
  $('back').hidden=state.step===0;$('back').disabled=busy||submitting;$('next').disabled=busy||submitting||(state.step===1&&!slot);$('next').textContent=state.step===2?'Enviar solicitud':'Continuar';
- if(state.step===0){const s=select('Servicio','service',services.map(x=>[x[0],x[0]]),state.service);s.onchange=e=>{state.service=e.target.value;slot=null;code=''}}
+ if(state.step===0){const s=select('Servicio','service',bookingServices.map(name=>[name,name]),state.service);s.onchange=e=>{state.service=e.target.value;slot=null;code=''}}
  else if(state.step===1){
   const d=field('Fecha','date','date',state.date);d.min=config.minDate;d.max=config.maxDate;d.disabled=busy;d.onchange=()=>{state.date=d.value;void loadSlots()};
   if(busy){stage.append(element('p','Consultando horarios…'));return}
@@ -72,9 +73,32 @@ $('booking').onsubmit=async e=>{
  }catch(e){error.textContent=e.message;captcha='';if(widget!==null&&window.turnstile)window.turnstile.reset(widget)}finally{submitting=false;$('next').disabled=false;$('back').disabled=false;$('next').textContent='Enviar solicitud'}
 };
 $('track').onclick=async()=>{const button=$('track');if(button.disabled)return;const key=$('tracking').value.trim();if(!/^[a-f0-9]{48}$/.test(key)){$('track-result').textContent='Introduce el código de 48 caracteres que recibiste.';return}button.disabled=true;$('track-result').textContent='Consultando…';try{const d=await api({action:'track',code:key});$('track-result').textContent=({PENDING:'Pendiente de confirmación',CONFIRMED:'Confirmada',REJECTED:'Rechazada',EXPIRED:'Vencida'})[d.status]||'Estado no disponible';$('track-result').textContent+=' · '+formatDay(d.day)+' · '+d.startTime}catch(e){$('track-result').textContent=e.message}finally{button.disabled=false}};
-drawServices();closed('Consultando la disponibilidad de la clínica…');
-window.carmoContentReady.then(async c=>{
- if(c?.services?.length){services=c.services.map(s=>[s.name,s.description]);state.service=services[0][0];drawServices()}
- if(window.carmoContentFailed){closed('No pudimos conectar con la clínica. Intenta más tarde o contacta con recepción.');return}
- try{config=await api({action:'config'});if(!config.enabled){render();return}state.date=config.minDate;render();const script=element('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.onload=()=>{if(state.step===2&&!submitting&&!completed){capture();render()}};script.onerror=()=>{error.textContent='No pudimos cargar la verificación de seguridad.'};document.head.append(script)}catch(e){closed(e.message)}
+drawServices();
+window.carmoContentReady?.then(content=>{
+ if(content?.services?.length){services=content.services.map(s=>[s.name,s.description]);drawServices()}
 });
+// Booking startup is independent of marketing content loading or rendering.
+let loadingConfig=false;
+async function initializeBookings(){
+ if(loadingConfig||submitting||completed)return;
+ loadingConfig=true;config=null;closed('Consultando la disponibilidad de la clínica…');
+ try{
+  config=await api({action:'config'});
+  if(!config.enabled){render();return}
+  bookingServices=Array.isArray(config.services)?[...new Set(config.services.filter(s=>typeof s==='string'&&s.length))]:[];
+  if(!bookingServices.length)throw Error('No hay servicios de reserva disponibles. Intenta más tarde.');
+  if(typeof config.privacy==='string'&&config.privacy.trim())$('cms-privacy').textContent=config.privacy;
+  else throw Error('Las solicitudes en línea aún no están disponibles. Contacta con recepción.');
+  state.service=bookingServices.includes(state.service)?state.service:bookingServices[0];
+  state.date=config.minDate;state.step=0;render();
+  if(!document.getElementById('turnstile-script')){
+   const script=element('script');script.id='turnstile-script';script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+   script.onload=()=>{if(state.step===2&&!submitting&&!completed){capture();render()}};
+   script.onerror=()=>{script.remove();error.textContent='No pudimos cargar la verificación de seguridad. Vuelve a cargar la página.'};
+   document.head.append(script)
+  }
+ }catch(e){config=null;closed(e.name==='TimeoutError'?'La agenda está tardando en responder. Intenta nuevamente.':e.message||'No pudimos conectar con la agenda.',true)}
+ finally{loadingConfig=false}
+}
+$('booking-retry').onclick=()=>void initializeBookings();
+void initializeBookings();

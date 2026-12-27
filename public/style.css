@@ -24,3 +24,5 @@
 .floating-wa:hover,.floating-wa:focus-visible{background:#066b49;color:white}
 .wa-mark{font-size:1.35rem;line-height:1}
 @media(max-width:640px){.floating-wa{bottom:15px;right:12px;padding:10px 14px}.contact-card{padding:20px}.footer-socials{width:100%}}
+
+#booking-retry{margin:0 0 1rem;width:100%}
