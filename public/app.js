@@ -36,7 +36,7 @@ function showReceipt(token){
  copy.onclick=async()=>{try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(token);feedback.textContent='Código copiado.'}catch{value.focus();value.select();feedback.textContent='Código seleccionado. Cópialo manualmente.'}};
  panel.append(label,value,copy,feedback,info);r.append(panel);
  const actions=element('div');actions.className='receipt-actions';const track=element('button','Consultar mi solicitud');track.type='button';track.className='btn';track.onclick=()=>{$('tracking').value=token;$('tracking-phone').value=receiptPhone;$('tracking-details').open=true;$('track').focus();$('track').click()};
- const fresh=element('button','Nueva solicitud');fresh.type='button';fresh.className='outline';fresh.onclick=()=>{if(!window.confirm('¿Iniciar otra solicitud? Guarda primero el código de seguimiento.'))return;completed=false;code='';slot=null;slots=[];state.step=0;state.date=config.minDate;state.details={name:'',phone:'',email:'',consent:false};$('track-result').textContent='';render()};
+ const fresh=element('button','Nueva solicitud');fresh.type='button';fresh.className='outline';fresh.onclick=()=>{const dialog=$('fresh-dialog');dialog.returnValue='cancel';dialog.showModal();dialog.onclose=()=>{if(dialog.returnValue!=='confirm')return;completed=false;code='';slot=null;slots=[];state.step=0;state.date=config.minDate;state.details={name:'',phone:'',email:'',consent:false};$('track-result').textContent='';render()}};
  actions.append(track,fresh);r.append(actions);
  $('tracking').value=token;$('tracking-phone').value=receiptPhone;h.focus({preventScroll:true});
 }
@@ -52,7 +52,7 @@ function render(){
  else if(state.step===1){
   const d=field('Fecha','date','date',state.date);d.min=config.minDate;d.max=config.maxDate;d.disabled=busy;d.onchange=()=>{state.date=d.value;void loadSlots()};
   if(busy){stage.append(element('p','Consultando horarios…'));return}
-  if(!slots.length){stage.append(element('p','No encontramos horarios para esta fecha. Prueba con otro día.'));return}
+  if(!slots.length){const empty=element('p',error.textContent?'No se pudo completar la consulta de horarios.':'No encontramos horarios para esta fecha. Prueba con otro día.');stage.append(empty);const retry=element('button','Consultar nuevamente');retry.type='button';retry.className='outline';retry.onclick=()=>void loadSlots();stage.append(retry);return}
   const grid=element('div');grid.className='time-grid';grid.setAttribute('aria-label','Horarios disponibles');
   slots.forEach((s,i)=>{const b=element('button',s.startTime+'–'+s.endTime);b.type='button';b.className='time-option';b.setAttribute('aria-pressed',String(s===slot));b.append(element('small',s.doctorName||'Profesional'),element('small',s.doctorSpecialty||'Odontólogo'));b.onclick=()=>{slot=s;code='';grid.querySelectorAll('button').forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)));$('next').disabled=false};grid.append(b)});stage.append(grid);
  }else{
