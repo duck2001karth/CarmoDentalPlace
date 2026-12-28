@@ -13,3 +13,8 @@ header{background:#fff;box-shadow:0 4px 16px #102e4508}.nav{min-height:84px}.bra
 #cms-contact p a{color:#006f94;text-decoration:underline;text-underline-offset:3px}
 #cms-contact .outline{justify-self:start}
 #cms-privacy{white-space:pre-line;overflow-wrap:anywhere}
+
+/* V2.2.21: código corto de seguimiento y especialidad del profesional */
+.receipt-code .short-tracking-code{font-size:clamp(19px,3.2vw,28px);font-weight:800;letter-spacing:.10em;min-height:62px;text-align:center;resize:none;line-height:1.5;padding:12px 8px}
+.tracking-help{display:block;color:var(--muted,#52677c);font-size:13px;margin:4px 0 12px}
+.time-option small+small{font-weight:500;font-size:11px;opacity:.85}

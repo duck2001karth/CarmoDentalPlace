@@ -39,7 +39,7 @@ module.exports=async function(req,res){
   }
   // Reconstruct allowed inputs; never forward arbitrary actions or secret-bearing fields.
   let payload
-  if(action==='track')payload={action,code:body.code}
+  if(action==='track')payload={action,code:body.code,phone:body.phone}
   else if(action==='availability')payload={action,day:body.day,service:body.service}
   else payload={action,day:body.day,doctorId:body.doctorId,box:body.box,startTime:body.startTime,endTime:body.endTime,service:body.service,name:body.name,phone:body.phone,email:body.email,consent:body.consent,code:body.code}
   const upstream=await forward(payload)
